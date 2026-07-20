@@ -3,7 +3,7 @@
 Microfrontend **Remote** do teste técnico. Expõe, via **Module Federation**, o
 componente `AddressForm` — bloco de endereço controlado com busca de CEP
 (ViaCEP). Consumido em runtime pela aplicação **Host**
-([teste-tecnico-localiza-host](../teste-tecnico-localiza-host)).
+([teste-tecnico-localiza-host](https://github.com/EduardoABrito/teste-tecnico-localiza-host)).
 
 ## Stack
 
