@@ -64,30 +64,46 @@ flowchart LR
 
 ### O componente exposto (`remote/AddressForm`)
 
+Fonte da verdade: `src/components/AddressForm/address.types.ts` (chaves em
+inglês). O Host espelha estes tipos no próprio repo.
+
 ```ts
 export type Address = {
-  cep: string          // "12345-678"
-  logradouro: string
-  numero: string
-  complemento?: string
-  bairro: string
-  cidade: string       // ViaCEP: localidade
-  estado: string       // ViaCEP: uf (2 letras)
+  zipCode: string        // CEP mascarado "12345-678"
+  street: string
+  number: string
+  complement?: string
+  neighborhood: string
+  city: string           // ViaCEP: localidade
+  state: string          // ViaCEP: uf (2 letras)
 }
+
+export type AddressFormLocale = 'pt-BR' | 'en-US'
+export type AddressFormErrors = Partial<Record<keyof Address, string>>
 
 export type AddressFormProps = {
   value: Address
   onChange: (address: Address) => void
   disabled?: boolean
+  errors?: AddressFormErrors   // mensagens de erro por campo (validação do Host)
+  locale?: AddressFormLocale   // idioma dos labels; default 'pt-BR'
 }
 ```
 
 - **Controlado**: todo estado sobe via `onChange`. O Remote só guarda o
   transitório da busca (loading/erro).
 - Ao completar o CEP (8 dígitos) ou no blur, consulta a ViaCEP e autopreenche
-  logradouro/bairro/cidade/estado; `numero`/`complemento` seguem editáveis.
-- CEP inválido → mensagem "CEP não encontrado", sem travar.
+  street/neighborhood/city/state (ficam read-only); `number`/`complement`
+  seguem editáveis.
 - Máscara de CEP `#####-###` (`format-cep`).
+- **Erros tipados** (`viacep.service`): `ViaCepError` com razão
+  (`invalid_cep`/`not_found`/`timeout`/`network`), timeout de 8s
+  (`AbortController`); trata o `200 { erro: true }` da ViaCEP como não-encontrado.
+- **Guarda de corrida** (`use-viacep`): `requestIdRef` garante que só a última
+  busca aplica resultado.
+- **Validação e i18n moram no Host, não cruzam a fronteira via Context**: o Host
+  injeta `errors` e escolhe `locale` por prop. O dicionário de traduções
+  (`locales.ts`, pt-BR/en-US) fica no Remote.
 
 ### Como o Host consome
 
@@ -109,9 +125,10 @@ const AddressForm = dynamic(() => loadRemote('remote/AddressForm'), { ssr: false
 src/components/AddressForm/
   AddressForm.tsx      componente exposto (controlado, HeroUI)
   address.types.ts     contrato Address + Props (fonte da verdade)
-  viacep.service.ts    chamada ViaCEP + mapeamento
-  use-viacep.ts        hook (loading/erro/data)
+  viacep.service.ts    chamada ViaCEP + ViaCepError tipado (timeout 8s)
+  use-viacep.ts        hook (loading/erro/data + guarda de corrida)
   format-cep.ts        máscara #####-###
+  locales.ts           dicionário i18n interno (pt-BR / en-US)
 src/components/DemoContent.tsx   conteúdo client-only da demo
 pages/{_app,index}.tsx
 next.config.js         NextFederationPlugin (exposes ./AddressForm)
